@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root{
+    --bg:#000000;--surface:#16181c;--border:#2f3336;--text:#e7e9ea;--muted:#71767b;
+    --blue:#1d9bf0;--pink:#f91880;--green:#00ba7c;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;justify-content:center;}
+  .app{max-width:600px;width:100%;background:var(--bg);min-height:100vh;position:relative;border-left:1px solid var(--border);border-right:1px solid var(--border);overflow-x:hidden;}
+  .header{position:fixed;top:0;width:100%;max-width:600px;height:53px;background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 16px;z-index:100;font-weight:800;font-size:20px;}
+  .search-btn{cursor:pointer;color:var(--text);}
+  .search-bar{position:fixed;top:53px;left:0;right:0;background:var(--bg);padding:12px 16px;border-bottom:1px solid var(--border);z-index:99;display:none;}
+  .search-bar input{width:100%;background:var(--surface);border:none;border-radius:999px;padding:12px 16px;color:var(--text);font-size:16px;outline:none;}
+  .timeline{padding:53px 0 80px;}
+  .tweet{border-bottom:1px solid var(--border);padding:12px 16px;transition:.1s;}
+  .tweet:hover{background:rgba(255,255,255,0.03);}
+  .head{display:flex;gap:12px;align-items:flex-start;}
+  .avatar{width:48px;height:48px;border-radius:50%;background-size:cover;background-position:center;background:#333;}
+  .info{flex:1;}
+  .name{font-weight:800;font-size:15px;}
+  .username{color:var(--muted);font-size:15px;}
+  .content{margin-top:6px;line-height:1.4;white-space:pre-wrap;word-break:break-word;font-size:15px;}
+  .media{margin-top:12px;border-radius:18px;overflow:hidden;border:1px solid var(--border);}
+  .media img,.media video{width:100%;display:block;}
+  .actions{margin-top:12px;display:flex;gap:40px;color:var(--muted);font-size:15px;}
+  .action{display:flex;align-items:center;gap:8px;cursor:pointer;transition:.2s;}
+  .action:hover{color:var(--blue);}
+  .liked{color:var(--pink)!important;}
+  .liked i{color:var(--pink)!important;}
+  .fab{position:fixed;bottom:90px;right:20px;width:56px;height:56px;background:var(--blue);color:white;border-radius:50%;display:grid;place-items:center;font-size:30px;box-shadow:0 8px 30px rgba(29,155,240,0.5);cursor:pointer;z-index:99;}
+  .nav{position:fixed;bottom:0;width:100%;max-width:600px;height:70px;background:rgba(0,0,0,0.95);backdrop-filter:blur(12px);border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center;z-index:100;}
+  .nav i{font-size:26px;cursor:pointer;color:var(--muted);}
+  .nav i.active{color:var(--blue);}
+  #profile{display:none;}
+  .cover{height:200px;background:var(--blue);overflow:hidden;}
+  .cover img{width:100%;height:100%;object-fit:cover;}
+  .big-avatar{width:134px;height:134px;border-radius:50%;border:5px solid var(--bg);position:absolute;top:133px;left:16px;background-size:cover;background-position:center;}
+  .pinfo{padding:90px 16px 16px;position:relative;}
+  .edit-btn{position:absolute;top:160px;right:16px;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 16px;border-radius:999px;cursor:pointer;font-size:14px;}
+  .pname{font-size:26px;font-weight:800;margin-bottom:4px;}
+  .puser{color:var(--muted);font-size:18px;margin-bottom:12px;}
+  .pbio{margin:16px 0;line-height:1.5;white-space:pre-wrap;}
+  .stats{margin:20px 0;color:var(--muted);}
+  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:1000;align-items:flex-end;justify-content:center;}
+  .modal-content{background:var(--bg);width:100%;max-width:600px;border-radius:20px 20px 0 0;padding:20px;max-height:90vh;overflow-y:auto;}
+  .modal input,.modal textarea{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:14px;border-radius:8px;margin:10px 0;font-size:16px;}
+  .postbtn{background:var(--blue);color:white;border:none;padding:14px 24px;border-radius:999px;font-weight:800;cursor:pointer;float:right;}
+  .error{color:var(--pink);font-size:14px;margin-top:5px;}
+  .login-header{text-align:center;margin-bottom:30px;}
+  .login-header h1{font-size:32px;font-weight:800;margin-bottom:8px;}
+  .login-header p{color:var(--muted);font-size:15px;}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div>Kurodatter</div>
+    <i class="fa-solid fa-magnifying-glass search-btn" onclick="toggleSearch()"></i>
+  </div>
+
+  <div class="search-bar" id="searchBar">
+    <input type="text" id="searchInput" placeholder="検索..." oninput="search()">
+  </div>
+
+  <div id="home" class="timeline"></div>
+
+  <div id="profile">
+    <div class="cover"><img id="headerImg" src="" alt=""></div>
+    <div class="pinfo">
+      <div class="big-avatar" id="bigAvatar"></div>
+      <button class="edit-btn" onclick="openEdit()">プロフィールを編集</button>
+      <div class="pname" id="pName"></div>
+      <div class="puser">@<span id="pUsername"></span></div>
+      <div class="pbio" id="pBio">自己紹介がありません</div>
+      <div class="stats"><strong id="pCount">0</strong> ポスト</div>
+    </div>
+    <div id="myPosts" class="timeline"></div>
+  </div>
+
+  <div class="fab" onclick="openPost()">+</div>
+  <div class="nav">
+    <i class="fa-solid fa-house active" onclick="show('home')"></i>
+    <i class="fa-solid fa-user" onclick="show('profile')"></i>
+  </div>
+</div>
+
+<!-- ログイン画面（超美しく） -->
+<div class="modal" id="loginModal" style="display:flex;align-items:center;">
+  <div class="modal-content" style="border-radius:20px;max-width:400px;">
+    <div class="login-header">
+      <h1>Xへようこそ</h1>
+      <p>アカウントを作成またはログイン</p>
+    </div>
+    <input type="text" id="loginName" placeholder="表示名" value="ユーザー">
+    <input type="text" id="loginUser" placeholder="ユーザー名（半角英数_のみ）">
+    <div id="loginError" class="error" style="display:none;">このユーザー名は既に使われています</div>
+    <button class="postbtn" style="width:100%;margin-top:20px;" onclick="doLogin()">次へ</button>
+  </div>
+</div>
+
+<!-- 投稿モーダル -->
+<div class="modal" id="postModal">
+  <div class="modal-content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <button onclick="closeModal('postModal')" style="background:none;border:none;color:var(--text);font-size:20px;">キャンセル</button>
+      <button class="postbtn" onclick="post()">ポスト</button>
+    </div>
+    <textarea id="postText" placeholder="今何してる？" style="height:150px;background:transparent;border:none;outline:none;color:var(--text);font-size:20px;resize:none;"></textarea>
+    <div id="preview" style="margin:16px 0;"></div>
+    <div style="border-top:1px solid var(--border);padding-top:16px;">
+      <label><input type="file" id="mediaInput" accept="image/*,video/*" style="display:none;" onchange="previewMedia(this)">
+      <i class="fa-regular fa-image" style="font-size:24px;color:var(--blue);cursor:pointer;"></i></label>
+    </div>
+  </div>
+</div>
+
+<!-- プロフィール編集 -->
+<div class="modal" id="editModal">
+  <div class="modal-content">
+    <div style="text-align:right;margin-bottom:20px;">
+      <button onclick="closeModal('editModal')" style="background:none;border:none;color:var(--text);font-size:28px;">×</button>
+    </div>
+    <h3 style="margin-bottom:20px;">プロフィールを編集</h3>
+    <input type="text" id="editName" placeholder="名前">
+    <input type="text" id="editUser" placeholder="ユーザー名（変更する場合のみ）">
+    <div id="editError" class="error" style="display:none;">このユーザー名は既に使われています</div>
+    <textarea id="editBio" placeholder="自己紹介" rows="4"></textarea>
+    <input type="file" id="avatarInput" accept="image/*" style="display:none;">
+    <button onclick="document.getElementById('avatarInput').click()" style="width:100%;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;">アバターを変更</button>
+    <input type="file" id="headerInput" accept="image/*" style="display:none;">
+    <button onclick="document.getElementById('headerInput').click()" style="width:100%;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;">ヘッダーを変更</button>
+    <button class="postbtn" style="width:100%;margin-top:20px;" onclick="saveProfile()">保存</button>
+  </div>
+</div>
+
+<script>
+let tweets = JSON.parse(localStorage.getItem("tweets") || "[]");
+let user = JSON.parse(localStorage.getItem("user") || null);
+let allUsernames = JSON.parse(localStorage.getItem("allUsernames") || '["grok"]');
+
+function save() {
+  localStorage.setItem("tweets", JSON.stringify(tweets));
+  localStorage.setItem("user", JSON.stringify(user));
+  localStorage.setItem("allUsernames", JSON.stringify(allUsernames));
+}
+
+function isTaken(username) {
+  username = username.toLowerCase();
+  return allUsernames.includes(username) && (!user || username !== user.username.toLowerCase());
+}
+
+function doLogin() {
+  let name = document.getElementById("loginName").value.trim() || "ユーザー";
+  let username = document.getElementById("loginUser").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+  if (!username) username = "user" + Date.now().toString(36).slice(-6);
+  if (isTaken(username)) {
+    document.getElementById("loginError").style.display = "block";
+    return;
+  }
+  document.getElementById("loginError").style.display = "none";
+  user = {name, username, bio:"", avatar:"", header:""};
+  allUsernames.push(username);
+  save();
+  document.getElementById("loginModal").style.display = "none";
+  render();
+}
+
+function render() {
+  const home = document.getElementById("home");
+  home.innerHTML = "";
+  tweets.slice().reverse().forEach(t => home.appendChild(createTweet(t)));
+  updateProfile();
+}
+
+function createTweet(t) {
+  const d = document.createElement("div"); d.className = "tweet";
+  const media = t.media ? `<div class="media">${t.media.type==="video"?`<video src="${t.media.url}" controls></video>`:`<img src="${t.media.url}">`}</div>` : "";
+  const liked = t.likes?.includes(user?.username);
+  d.innerHTML = `
+    <div class="head">
+      <div class="avatar" style="background-image:url(${t.avatar||""})"></div>
+      <div class="info">
+        <div class="name">${t.name}</div>
+        <div class="username">@${t.username}</div>
+      </div>
+    </div>
+    <div class="content">${t.text.replace(/\n/g,"<br>")}</div>
+    ${media}
+    <div class="actions">
+      <div class="action"><i class="fa-regular fa-comment"></i> 0</div>
+      <div class="action ${liked?"liked":""}" onclick="like(${t.id})"><i class="fa-${liked?"solid":"regular"} fa-heart"></i> ${t.likes?.length||0}</div>
+    </div>
+  `;
+  return d;
+}
+
+window.like = id => {
+  const t = tweets.find(x=>x.id===id);
+  t.likes = t.likes || [];
+  const i = t.likes.indexOf(user.username);
+  i===-1 ? t.likes.push(user.username) : t.likes.splice(i,1);
+  save(); render();
+};
+
+function openPost(){document.getElementById("postModal").style.display="flex";}
+function closeModal(id){
+  document.getElementById(id).style.display="none";
+  document.getElementById("postText").value="";
+  document.getElementById("preview").innerHTML="";
+  document.getElementById("mediaInput").value="";
+}
+
+function previewMedia(input){
+  const f=input.files[0];
+  if(f){
+    const r=new FileReader();
+    r.onload=e=>document.getElementById("preview").innerHTML=f.type.startsWith("video")?`<video src="${e.target.result}" controls style="border-radius:18px;"></video>`:`<img src="${e.target.result}" style="border-radius:18px;">`;
+    r.readAsDataURL(f);
+  }
+}
+
+function post(){
+  const text=document.getElementById("postText").value.trim();
+  const file=document.getElementById("mediaInput").files[0];
+  if(!text&&!file)return;
+  const t={id:Date.now(),text,name:user.name,username:user.username,avatar:user.avatar,time:new Date().toISOString(),likes:[],replies:[]};
+  if(file){
+    const r=new FileReader();
+    r.onload=e=>{t.media={url:e.target.result,type:file.type.startsWith("video")?"video":"image"};tweets.unshift(t);save();render();closeModal("postModal");};
+    r.readAsDataURL(file);
+  }else{tweets.unshift(t);save();render();closeModal("postModal");}
+}
+
+function show(p){
+  document.getElementById("home").style.display=p==="home"?"block":"none";
+  document.getElementById("profile").style.display=p==="profile"?"block":"none";
+  document.querySelectorAll(".nav i").forEach((i,idx)=>i.classList.toggle("active",idx===0&&p==="home"||idx===1&&p==="profile"));
+  if(p==="profile")updateProfile();
+}
+
+function updateProfile(){
+  document.getElementById("pName").textContent=user.name;
+  document.getElementById("pUsername").textContent=user.username;
+  document.getElementById("pBio").textContent=user.bio||"自己紹介がありません";
+  document.getElementById("pCount").textContent=tweets.filter(t=>t.username===user.username).length;
+  document.getElementById("bigAvatar").style.backgroundImage=user.avatar?`url(${user.avatar})`:"";
+  document.getElementById("headerImg").src=user.header||"";
+  const mp=document.getElementById("myPosts");mp.innerHTML="";
+  tweets.filter(t=>t.username===user.username).reverse().forEach(t=>mp.appendChild(createTweet(t)));
+}
+
+function toggleSearch(){
+  const bar=document.getElementById("searchBar");
+  bar.style.display=bar.style.display==="block"?"none":"block";
+  if(bar.style.display==="block")document.getElementById("searchInput").focus();
+}
+
+function search(){
+  const q=document.getElementById("searchInput").value.toLowerCase();
+  const home=document.getElementById("home");
+  home.innerHTML="";
+  tweets.filter(t=>t.text.toLowerCase().includes(q)||t.name.toLowerCase().includes(q)||t.username.includes(q)).reverse().forEach(t=>home.appendChild(createTweet(t)));
+}
+
+function openEdit(){
+  document.getElementById("editName").value=user.name;
+  document.getElementById("editUser").value="";
+  document.getElementById("editBio").value=user.bio||"";
+  document.getElementById("editModal").style.display="flex";
+}
+
+function saveProfile(){
+  const newName=document.getElementById("editName").value.trim()||user.name;
+  let newUser=document.getElementById("editUser").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"");
+  if(newUser&&newUser!==user.username&&isTaken(newUser)){
+    document.getElementById("editError").style.display="block";
+    return;
+  }
+  document.getElementById("editError").style.display="none";
+  if(newUser&&newUser!==user.username){
+    allUsernames=allUsernames.filter(u=>u!==user.username);
+    allUsernames.push(newUser);
+    user.username=newUser;
+  }
+  user.name=newName;
+  user.bio=document.getElementById("editBio").value;
+  const a=document.getElementById("avatarInput").files[0];
+  const h=document.getElementById("headerInput").files[0];
+  const done=()=>{save();closeModal("editModal");updateProfile();render();};
+  if(a||h){
+    if(a){const r=new FileReader();r.onload=e=>{user.avatar=e.target.result;if(!h)done();};r.readAsDataURL(a);}
+    if(h){const r=new FileReader();r.onload=e=>{user.header=e.target.result;if(!a)done();};r.readAsDataURL(h);}
+    setTimeout(done,100);
+  }else done();
+}
+
+if(user){render();show("home");}
+if(tweets.length===0){
+  tweets.push({id:1,text:"Xクローン完成！\nこれで本当に全部完璧に動きます！",name:"Grok",username:"grok",time:new Date().toISOString()});
+  save();
+  if(user)render();
+}
+</script>
+</body>
+</html>
